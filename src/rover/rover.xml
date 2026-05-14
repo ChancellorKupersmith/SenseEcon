@@ -1,0 +1,306 @@
+<mujoco>
+
+    <compiler autolimits="true"/>
+
+    <asset>
+        <texture name="grid" type="2d" builtin="checker"
+                 width="512" height="512"
+                 rgb1=".1 .2 .3"
+                 rgb2=".2 .3 .4"/>
+
+        <material name="grid"
+                  texture="grid"
+                  texrepeat="1 1"
+                  texuniform="true"
+                  reflectance=".2"/>
+
+        <mesh name="chasis"
+              scale=".01 .006 .0015"
+              vertex="
+                9   2   0
+               -10 10  10
+                9  -2   0
+                10  3 -10
+                10 -3 -10
+               -8 10 -10
+               -10 -10 10
+               -8 -10 -10
+               -5 0 20"/>
+    </asset>
+
+    <default>
+        <joint damping=".03"
+               actuatorfrcrange="-0.5 0.5"/>
+
+        <default class="wheel">
+            <geom type="cylinder"
+                  size=".03 .01"
+                  rgba=".5 .5 1 1"/>
+        </default>
+
+        <default class="decor">
+            <site type="box"
+                  rgba=".5 1 .5 1"/>
+        </default>
+
+        <default class="rangefinder">
+            <site type="capsule"
+                  size=".003 .01"
+                  rgba="1 0 0 .5"
+                  group="4"/>
+        </default>
+    </default>
+
+    <worldbody>
+
+        <geom type="plane"
+              size="3 3 .01"
+              material="grid"/>
+
+        <!-- ENVIRONMENT OBSTACLES -->
+
+        <geom type="box"
+              pos="1 0 .1"
+              size=".15 .5 .1"
+              rgba=".8 .2 .2 1"/>
+
+        <geom type="box"
+              pos="-1 1 .1"
+              size=".25 .25 .1"
+              rgba=".2 .8 .2 1"/>
+
+        <geom type="cylinder"
+              pos=".5 -.8 .15"
+              size=".2 .15"
+              rgba=".2 .2 .8 1"/>
+
+        <body name="car" pos="0 0 .03">
+
+            <freejoint/>
+
+            <light name="top light"
+                   pos="0 0 2"
+                   mode="trackcom"
+                   diffuse=".4 .4 .4"/>
+
+            <geom name="chasis"
+                  type="mesh"
+                  mesh="chasis"/>
+
+            <geom name="front wheel"
+                  pos=".08 0 -.015"
+                  type="sphere"
+                  size=".015"
+                  condim="1"
+                  priority="1"/>
+
+            <light name="front light"
+                   pos=".1 0 .02"
+                   dir="2 0 -1"
+                   diffuse="1 1 1"/>
+
+            <!-- CORE SENSOR MOUNTS -->
+
+            <site name="imu_site"
+                  pos="0 0 .02"/>
+
+            <site name="gps_site"
+                  pos="0 0 .02"/>
+
+            <!-- BATTERY VISUALIZATION -->
+
+            <site name="battery_indicator"
+                  pos="0 0 .05"
+                  type="box"
+                  size=".03 .01 .006"
+                  rgba="0 1 0 1"/>
+
+            <!-- SENSOR PULSE ORIGIN -->
+
+            <site name="sensor_pulse_origin"
+                  pos=".1 0 .02"
+                  type="sphere"
+                  size=".008"
+                  rgba="1 0 0 1"/>
+
+            <!-- RANGEFINDERS -->
+
+            <site name="rf_front"
+                  class="rangefinder"
+                  pos=".1 0 .01"
+                  quat="1 0 0 0"/>
+
+            <site name="rf_left_diag"
+                  class="rangefinder"
+                  pos=".08 .05 .01"
+                  quat="0.924 0 0 0.383"/>
+
+            <site name="rf_right_diag"
+                  class="rangefinder"
+                  pos=".08 -.05 .01"
+                  quat="0.924 0 0 -0.383"/>
+
+            <site name="rf_left_side"
+                  class="rangefinder"
+                  pos="0 .06 .01"
+                  quat="0.707 0 0 0.707"/>
+
+            <site name="rf_right_side"
+                  class="rangefinder"
+                  pos="0 -.06 .01"
+                  quat="0.707 0 0 -0.707"/>
+
+            <site name="rf_rear"
+                  class="rangefinder"
+                  pos="-.08 0 .01"
+                  quat="0 0 0 1"/>
+
+            <!-- LEFT WHEEL -->
+
+            <body name="left wheel"
+                  pos="-.07 .06 0"
+                  zaxis="0 1 0">
+
+                <joint name="left"/>
+
+                <geom class="wheel"/>
+
+                <site class="decor"
+                      size=".006 .025 .012"/>
+
+                <site class="decor"
+                      size=".025 .006 .012"/>
+
+            </body>
+
+            <!-- RIGHT WHEEL -->
+
+            <body name="right wheel"
+                  pos="-.07 -.06 0"
+                  zaxis="0 1 0">
+
+                <joint name="right"/>
+
+                <geom class="wheel"/>
+
+                <site class="decor"
+                      size=".006 .025 .012"/>
+
+                <site class="decor"
+                      size=".025 .006 .012"/>
+
+            </body>
+
+        </body>
+
+    </worldbody>
+
+    <tendon>
+
+        <fixed name="forward">
+            <joint joint="left" coef=".5"/>
+            <joint joint="right" coef=".5"/>
+        </fixed>
+
+        <fixed name="turn">
+            <joint joint="left" coef="-.5"/>
+            <joint joint="right" coef=".5"/>
+        </fixed>
+
+    </tendon>
+
+    <actuator>
+
+        <motor name="forward"
+               tendon="forward"
+               ctrlrange="-1 1"/>
+
+        <motor name="turn"
+               tendon="turn"
+               ctrlrange="-1 1"/>
+
+    </actuator>
+
+    <sensor>
+
+        <!-- IMU -->
+
+        <accelerometer name="accelerometer"
+                        site="imu_site"/>
+
+        <gyro name="gyroscope"
+              site="imu_site"/>
+
+        <!-- GPS -->
+
+        <framepos name="gps"
+                  objtype="site"
+                  objname="gps_site"/>
+
+        <!-- BODY VELOCITY -->
+
+        <framelinvel name="velocity"
+                     objtype="body"
+                     objname="car"/>
+
+        <!-- RANGEFINDERS -->
+
+        <rangefinder name="rf_front"
+                     site="rf_front"/>
+
+        <rangefinder name="rf_left_diag"
+                     site="rf_left_diag"/>
+
+        <rangefinder name="rf_right_diag"
+                     site="rf_right_diag"/>
+
+        <rangefinder name="rf_left_side"
+                     site="rf_left_side"/>
+
+        <rangefinder name="rf_right_side"
+                     site="rf_right_side"/>
+
+        <rangefinder name="rf_rear"
+                     site="rf_rear"/>
+
+        <!-- MOTOR LOAD -->
+
+        <actuatorfrc name="motor_forward_frc"
+                     actuator="forward"/>
+
+        <actuatorfrc name="motor_turn_frc"
+                     actuator="turn"/>
+
+        <!-- JOINT FORCE -->
+
+        <jointactuatorfrc name="right_joint_frc"
+                          joint="right"/>
+
+        <jointactuatorfrc name="left_joint_frc"
+                          joint="left"/>
+
+        <!-- PROPRIOCEPTION -->
+
+        <jointpos name="left_encoder"
+                  joint="left"/>
+
+        <jointpos name="right_encoder"
+                  joint="right"/>
+
+        <jointvel name="left_wheel_vel"
+                  joint="left"/>
+
+        <jointvel name="right_wheel_vel"
+                  joint="right"/>
+
+        <!-- MOTOR VELOCITY -->
+
+        <actuatorvel name="forward_velocity"
+                     actuator="forward"/>
+
+        <actuatorvel name="turn_velocity"
+                     actuator="turn"/>
+
+    </sensor>
+
+</mujoco>
